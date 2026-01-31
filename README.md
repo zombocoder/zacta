@@ -1,5 +1,10 @@
 # Zacta
 
+[![CI](https://github.com/zombocoder/zacta/actions/workflows/ci.yml/badge.svg)](https://github.com/zombocoder/zacta/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/zombocoder/zacta)](https://github.com/zombocoder/zacta/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://isocpp.org/)
+
 A modern terminal-based text editor written in C++.
 
 ## Features
