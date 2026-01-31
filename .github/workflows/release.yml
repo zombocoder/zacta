@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-linux:
+    name: Build Linux Packages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config lua5.4 liblua5.4-dev rpm
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Get version
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Create DEB package
+        run: |
+          mkdir -p deb/DEBIAN
+          mkdir -p deb/usr/bin
+          mkdir -p deb/usr/share/zacta/config
+
+          cp build/zacta deb/usr/bin/
+          cp -r config/* deb/usr/share/zacta/config/
+
+          cat > deb/DEBIAN/control << EOF
+          Package: zacta
+          Version: ${{ steps.version.outputs.VERSION }}
+          Section: editors
+          Priority: optional
+          Architecture: amd64
+          Depends: lua5.4
+          Maintainer: Zacta Team
+          Description: Modern terminal-based text editor
+           A fast and lightweight terminal text editor with
+           UTF-8 support, multi-tab editing, and Lua configuration.
+          EOF
+
+          dpkg-deb --build deb zacta_${{ steps.version.outputs.VERSION }}_amd64.deb
+
+      - name: Create RPM package
+        run: |
+          mkdir -p rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+
+          cat > rpmbuild/SPECS/zacta.spec << 'EOF'
+          Name:           zacta
+          Version:        ${{ steps.version.outputs.VERSION }}
+          Release:        1%{?dist}
+          Summary:        Modern terminal-based text editor
+          License:        MIT
+
+          %description
+          A fast and lightweight terminal text editor with
+          UTF-8 support, multi-tab editing, and Lua configuration.
+
+          %install
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/share/zacta/config
+          cp %{_topdir}/../build/zacta %{buildroot}/usr/bin/
+          cp -r %{_topdir}/../config/* %{buildroot}/usr/share/zacta/config/
+
+          %files
+          /usr/bin/zacta
+          /usr/share/zacta/config/*
+          EOF
+
+          rpmbuild --define "_topdir $(pwd)/rpmbuild" -bb rpmbuild/SPECS/zacta.spec || true
+
+          # Find and copy RPM
+          find rpmbuild/RPMS -name "*.rpm" -exec cp {} zacta-${{ steps.version.outputs.VERSION }}.x86_64.rpm \; || true
+
+      - name: Create tarball
+        run: |
+          mkdir -p zacta-${{ steps.version.outputs.VERSION }}
+          cp build/zacta zacta-${{ steps.version.outputs.VERSION }}/
+          cp -r config zacta-${{ steps.version.outputs.VERSION }}/
+          cp README.md zacta-${{ steps.version.outputs.VERSION }}/
+          tar -czvf zacta-${{ steps.version.outputs.VERSION }}-linux-x86_64.tar.gz zacta-${{ steps.version.outputs.VERSION }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            *.deb
+            *.rpm
+            *.tar.gz
+
+  build-macos:
+    name: Build macOS
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install cmake pkg-config lua
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Get version
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Create tarball
+        run: |
+          mkdir -p zacta-${{ steps.version.outputs.VERSION }}
+          cp build/zacta zacta-${{ steps.version.outputs.VERSION }}/
+          cp -r config zacta-${{ steps.version.outputs.VERSION }}/
+          cp README.md zacta-${{ steps.version.outputs.VERSION }}/
+          tar -czvf zacta-${{ steps.version.outputs.VERSION }}-macos-arm64.tar.gz zacta-${{ steps.version.outputs.VERSION }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-packages
+          path: "*.tar.gz"
+
+  release:
+    name: Create Release
+    needs: [build-linux, build-macos]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-packages
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            *.deb
+            *.rpm
+            *.tar.gz
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
