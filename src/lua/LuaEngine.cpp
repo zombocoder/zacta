@@ -5,6 +5,7 @@
 #include "ui/Layout.hpp"
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <lua.hpp>
 

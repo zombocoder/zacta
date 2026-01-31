@@ -3,6 +3,7 @@
 #include "core/Strings.hpp"
 #include "core/Theme.hpp"
 #include <algorithm>
+#include <functional>
 
 namespace zacta {
 
