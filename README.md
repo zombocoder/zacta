@@ -1,6 +1,6 @@
 # Zacta
 
-A modern terminal-based text editor written in C++20.
+A modern terminal-based text editor written in C++.
 
 ## Features
 
@@ -54,22 +54,22 @@ cmake --build build
 
 ## Keybindings
 
-| Key | Action |
-|-----|--------|
-| `Ctrl+Q` | Quit |
-| `Ctrl+S` | Save |
-| `Ctrl+O` | Open file |
-| `Ctrl+N` | New file |
-| `Ctrl+W` | Close tab |
-| `Ctrl+T` | New tab |
-| `Ctrl+Tab` | Next tab |
-| `Ctrl+F` | Find in file |
+| Key            | Action                 |
+| -------------- | ---------------------- |
+| `Ctrl+Q`       | Quit                   |
+| `Ctrl+S`       | Save                   |
+| `Ctrl+O`       | Open file              |
+| `Ctrl+N`       | New file               |
+| `Ctrl+W`       | Close tab              |
+| `Ctrl+T`       | New tab                |
+| `Ctrl+Tab`     | Next tab               |
+| `Ctrl+F`       | Find in file           |
 | `Ctrl+Shift+F` | Find in files (global) |
-| `Ctrl+G` | Go to line |
-| `F2` | Command palette |
-| `F3` | Toggle file explorer |
-| `Ctrl+Z` | Undo |
-| `Ctrl+Y` | Redo |
+| `Ctrl+G`       | Go to line             |
+| `F2`           | Command palette        |
+| `F3`           | Toggle file explorer   |
+| `Ctrl+Z`       | Undo                   |
+| `Ctrl+Y`       | Redo                   |
 
 ## Configuration
 
